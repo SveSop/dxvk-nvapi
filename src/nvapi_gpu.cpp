@@ -706,14 +706,34 @@ NVAPI_FUNCTION NvAPI_GPU_GetGPUInfo(NvPhysicalGpuHandle hPhysicalGpu, NV_GPU_INF
         return ExpectedPhysicalGpuHandle(n);
 
     switch (auto version = pGpuInfo->version) {
-        case NV_GPU_INFO_VER2:
+        case NV_GPU_INFO_VER2: {
             *pGpuInfo = {};
-            if (adapter->GetArchitectureId() >= NV_GPU_ARCHITECTURE_TU100) {
-                // Values are taken from RTX4080
-                pGpuInfo->rayTracingCores = 76;
-                pGpuInfo->tensorCores = 304;
+            auto architectureId = adapter->GetArchitectureId();
+            switch (architectureId) {
+                case NV_GPU_ARCHITECTURE_AD100:
+                    // Values are taken from RTX4080
+                    pGpuInfo->rayTracingCores = 76;
+                    pGpuInfo->tensorCores = 304;
+                    break;
+                case NV_GPU_ARCHITECTURE_GA100:
+                    // Values are taken from RTX3080
+                    pGpuInfo->rayTracingCores = 70;
+                    pGpuInfo->tensorCores = 280;
+                    break;
+                case NV_GPU_ARCHITECTURE_TU100:
+                    // Values are taken from RTX2080 12GB
+                    pGpuInfo->rayTracingCores = 46;
+                    pGpuInfo->tensorCores = 368;
+                    break;
+                default:
+                    // Values are taken from RTX5080
+                    if (architectureId >= NV_GPU_ARCHITECTURE_GB200) {
+                        pGpuInfo->rayTracingCores = 84;
+                        pGpuInfo->tensorCores = 336;
+                    }
             }
             [[fallthrough]];
+        }
         case NV_GPU_INFO_VER1: {
             auto pGpuInfoV1 = reinterpret_cast<NV_GPU_INFO_V1*>(pGpuInfo);
             *pGpuInfoV1 = {};
